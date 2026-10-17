@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>پیشنهاد پاسخ تیکت</title>
+  <style>
+    :root {
+      --bg: #f4f1ea;
+      --card: #fffdf8;
+      --ink: #1c1915;
+      --muted: #5e584f;
+      --line: #e2d9cc;
+      --accent: #0f6e56;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: "Geeza Pro", Tahoma, sans-serif;
+      background: var(--bg);
+      color: var(--ink);
+      line-height: 1.6;
+    }
+    main { max-width: 1080px; margin: 0 auto; padding: 32px 20px 64px; }
+    h1 { font-size: 1.6rem; margin: 0 0 8px; }
+    h2 { font-size: 1.05rem; margin: 22px 0 0; }
+    p.lead { color: var(--muted); margin: 0 0 24px; }
+    form, .result {
+      background: var(--card);
+      border: 1px solid var(--line);
+      border-radius: 12px;
+      padding: 20px;
+    }
+    label { display: block; font-weight: 700; margin-bottom: 6px; }
+    input, textarea {
+      width: 100%;
+      font: inherit;
+      padding: 10px 12px;
+      border: 1px solid var(--line);
+      border-radius: 8px;
+      background: #fff;
+      margin-bottom: 14px;
+    }
+    textarea { min-height: 160px; resize: vertical; }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: 0;
+      border-radius: 8px;
+      padding: 10px 18px;
+      font: inherit;
+      cursor: pointer;
+    }
+    button:disabled { opacity: 0.65; cursor: wait; }
+    .layout { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+    @media (max-width: 800px) { .layout { grid-template-columns: 1fr; } }
+    .draft { white-space: pre-wrap; }
+    .badge {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      background: #efe8dc;
+      font-size: 0.9rem;
+    }
+    .case { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 12px; }
+    .case h3 { margin: 0 0 4px; font-size: 1rem; }
+    .meta { color: var(--muted); font-size: 0.9rem; }
+    .error { color: #8d1d1d; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>پیشنهاد پاسخ برای کارشناس</h1>
+  <p class="lead">پاسخ از روی تیکت‌های مشابه پیشنهاد می‌شود. قبل از ارسال به مشتری آن را بررسی کنید.</p>
+  <div class="layout">
+    <form id="ticket-form">
+      <label for="subject">موضوع</label>
+      <input id="subject" name="subject" autocomplete="off">
+      <label for="message">متن مشتری</label>
+      <textarea id="message" name="customer_message" required></textarea>
+      <button type="submit">پیشنهاد پاسخ</button>
+    </form>
+    <section class="result" id="result">
+      <p class="meta">نتیجه اینجا نشان داده می‌شود.</p>
+    </section>
+  </div>
+</main>
+<script>
+  const form = document.getElementById("ticket-form");
+  const result = document.getElementById("result");
+  const button = form.querySelector("button");
+  const confidenceLabel = { high: "زیاد", medium: "متوسط", low: "کم" };
+
+  form.addEventListener("submit", async (event) => {
+    event.preventDefault();
+    button.disabled = true;
+    result.innerHTML = "<p class='meta'>در حال جستجو و نوشتن پیشنهاد...</p>";
+    try {
+      const response = await fetch("/recommend", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          subject: document.getElementById("subject").value,
+          customer_message: document.getElementById("message").value,
+        }),
+      });
+      const data = await response.json();
+      if (!response.ok) {
+        const detail = data && data.detail;
+        throw new Error(typeof detail === "string" ? detail : "متن مشتری را وارد کنید.");
+      }
+      const cases = (data.similar_tickets || []).map((item) => `
+        <article class="case">
+          <h3>${escapeHtml(item.subject || "بدون موضوع")}</h3>
+          <p class="meta">تیکت ${item.id} · شباهت متن ${Math.round(item.score * 100)}٪</p>
+          <p>${escapeHtml(item.customer_text)}</p>
+          <p><strong>پاسخ کارشناس: </strong>${escapeHtml(item.expert_text)}</p>
+        </article>
+      `).join("");
+      const similarBlock = cases
+        ? `<h2>تیکت‌های مشابه</h2>${cases}`
+        : "";
+      result.innerHTML = `
+        <p>اطمینان: <span class="badge">${confidenceLabel[data.confidence] || escapeHtml(data.confidence)}</span></p>
+        <div class="draft">${escapeHtml(data.suggested_response)}</div>
+        ${similarBlock}
+      `;
+    } catch (error) {
+      result.innerHTML = `<p class="error">${escapeHtml(error.message)}</p>`;
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  function escapeHtml(value) {
+    return String(value)
+      .replace(/&/g, "&amp;")
+      .replace(/</g, "&lt;")
+      .replace(/>/g, "&gt;");
+  }
+</script>
+</body>
+</html>
