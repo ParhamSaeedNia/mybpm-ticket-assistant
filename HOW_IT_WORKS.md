@@ -9,9 +9,10 @@
 | | تعداد |
 | --- | ---: |
 | ردیف در خروجی | ۱۰٬۱۲۶ |
+| حذف‌شده پیش از ذخیره به دلیل نداشتن پاسخ کارشناس | ۸۸ |
+| ذخیره‌شده در پایگاه | ۱۰٬۰۳۸ |
 | قابل جستجو | ۹٬۷۶۶ |
-| داخل پایگاه، بیرون از جستجو | ۳۶۰ |
-| متن مشتری یا پاسخ کارشناس خالی | ۸۸ |
+| داخل پایگاه، بیرون از جستجو | ۲۷۲ |
 | پاسخ بی‌معنی کارشناس | ۲۶۳ |
 | تیکت آزمایشی | ۹ |
 | طول هر بردار | ۱۰۲۴ عدد |
@@ -26,7 +27,7 @@ python -m app.ingest
 
 `data/MYBPM_TICKETING.json` خوانده می‌شود. هر رکورد این فیلدها را دارد: `TICKETING_ID`، `SUBJECT_NAME`، و `DESCRIPTION`. توضیح با نشانگرهای `CUSTOMER_TICKET:` و `EXPERT_RESPONSE:` به متن مشتری و پاسخ کارشناس تقسیم می‌شود. اگر در یک تیکت چند بخش باشد، بخش‌های تکراری حذف می‌شوند و بقیه به هم می‌چسبند.
 
-هر ردیف در `data/tickets.sqlite` ذخیره می‌شود. ردیفی که متن مشتری یا پاسخ کارشناس ندارد، پاسخش بی‌معنی است، یا متنش آزمایشی است، در پایگاه می‌ماند ولی `searchable = 0` می‌گیرد و در جستجو نمی‌آید.
+ردیف‌هایی که بخش `EXPERT_RESPONSE` ندارند یا پاسخ کارشناس در آن‌ها خالی است، پیش از ذخیره و ساخت فهرست حذف می‌شوند. بقیهٔ ردیف‌ها در `data/tickets.sqlite` ذخیره می‌شوند. ردیفی که متن مشتری ندارد، پاسخش بی‌معنی است یا متنش آزمایشی است، با `searchable = 0` ذخیره می‌شود.
 
 پاسخ بی‌معنی یعنی حروف پاسخ کمتر از ۸ تا باشد، یا بیش از دو حرف متفاوت نداشته باشد، یا یک حرف دست‌کم ۶۰٪ حروف را گرفته باشد. تیکت آزمایشی یعنی واژه‌هایش از مجموعهٔ «تست / test / testing / fortest / آزمایشی» باشند، یا این واژه‌ها دست‌کم نیمی از یک متن کوتاه (حداکثر ۸ واژه) را تشکیل دهند.
 
@@ -94,7 +95,7 @@ python -m app.recommend "موضوع" "متن مشتری"
 | فایل | محتوا |
 | --- | --- |
 | `MYBPM_TICKETING.json` | خروجی MYBPM. جستجو مستقیم روی این فایل انجام نمی‌شود. |
-| `tickets.sqlite` | ۱۰٬۱۲۶ ردیف تمیزشده. ستون‌ها: شناسه، موضوع، متن مشتری، پاسخ کارشناس، قابل‌جستجو بودن، و دلیل حذف. |
+| `tickets.sqlite` | ۱۰٬۰۳۸ ردیف دارای پاسخ کارشناس. ستون‌ها شامل شناسه، موضوع، متن مشتری، پاسخ کارشناس، قابل‌جستجو بودن و دلیل کنار گذاشتن از جستجو هستند. |
 | `embeddings.npy` | ۹٬۷۶۶ بردار ۱۰۲۴تایی، یکی برای هر تیکت قابل جستجو. |
 | `embedding_ids.npy` | شناسهٔ تیکت هر بردار، هم‌ردیف با فایل بردارها. |
 | `index_meta.json` | مدل `qwen3-embedding:0.6b`، تعداد ۹٬۷۶۶، طول ۱۰۲۴. |
@@ -120,9 +121,10 @@ Counts below are from the index on this machine (`data/tickets.sqlite`, `data/in
 | | Count |
 | --- | ---: |
 | Rows in the export | 10,126 |
+| Skipped before import because they have no expert response | 88 |
+| Stored in SQLite | 10,038 |
 | Searchable | 9,766 |
-| Stored, left out of search | 360 |
-| Empty customer messages or expert replies | 88 |
+| Stored, left out of search | 272 |
 | Garbage expert replies | 263 |
 | Test tickets | 9 |
 | Numbers in each vector | 1,024 |
@@ -137,7 +139,7 @@ python -m app.ingest
 
 `data/MYBPM_TICKETING.json` is a list of records with `TICKETING_ID`, `SUBJECT_NAME`, and `DESCRIPTION`. The description is split on `CUSTOMER_TICKET:` and `EXPERT_RESPONSE:`. Repeated parts of the same ticket are dropped and the rest are joined.
 
-Every row is stored in `data/tickets.sqlite`. A row with no customer text, no expert reply, a garbage reply, or test wording stays in the database with `searchable = 0` and is skipped by search.
+Ingestion skips rows with a missing or blank `EXPERT_RESPONSE` before storing tickets or building the index. It stores the remaining rows in `data/tickets.sqlite`. Stored rows with no customer text, a garbage reply, or test wording have `searchable = 0` and are skipped by search.
 
 A garbage reply has fewer than 8 letters, no more than two distinct letters, or one letter covering at least 60% of the letters. A test ticket is made only of `تست` / `test` / `testing` / `fortest` / `آزمایشی`, or those words are at least half of a short text (8 tokens or fewer).
 
@@ -205,7 +207,7 @@ On low confidence the model is told not to state anything as certain.
 | File | Contents |
 | --- | --- |
 | `MYBPM_TICKETING.json` | The MYBPM export. Search does not read this file directly. |
-| `tickets.sqlite` | 10,126 cleaned rows: id, subject, customer text, expert reply, searchable flag, and exclusion reason. |
+| `tickets.sqlite` | 10,038 rows with an expert reply. Includes id, subject, customer text, expert reply, searchable flag, and search exclusion reason. |
 | `embeddings.npy` | 9,766 vectors of 1,024 numbers, one per searchable ticket. |
 | `embedding_ids.npy` | Ticket id for each vector, in the same order as the vector file. |
 | `index_meta.json` | Model `qwen3-embedding:0.6b`, count 9,766, dimension 1,024. |

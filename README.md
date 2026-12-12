@@ -21,7 +21,7 @@ ollama pull gemma3:12b
 python -m app.ingest
 ```
 
-This writes `data/tickets.sqlite`, `data/embeddings.npy`, `data/embedding_ids.npy`, and `data/index_meta.json`. Test tickets and empty or nonsense expert replies stay in the database but are left out of search.
+This writes `data/tickets.sqlite`, `data/embeddings.npy`, `data/embedding_ids.npy`, and `data/index_meta.json`. Ingestion skips tickets with a missing or blank `EXPERT_RESPONSE` before writing the database or building the index. Among the stored tickets, search uses only those with a customer message, a usable expert reply, and no test wording.
 
 Run this command after replacing the export. If the review server is already running, restart it after the rebuild so it loads the refreshed index.
 

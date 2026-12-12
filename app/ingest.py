@@ -29,6 +29,8 @@ def build_rows(records: list[dict]) -> list[dict]:
     rows = []
     for record in records:
         customer, expert = parse_description(record.get("DESCRIPTION"))
+        if not expert:
+            continue
         subject = (record.get("SUBJECT_NAME") or "").strip()
         reason = exclusion_reason(subject, customer, expert)
         rows.append(
@@ -47,10 +49,11 @@ def build_rows(records: list[dict]) -> list[dict]:
 def main() -> None:
     records = load_records()
     rows = build_rows(records)
-    replace_tickets(rows)
     reasons = Counter(row["exclude_reason"] for row in rows if row["exclude_reason"])
     searchable = [row for row in rows if row["searchable"]]
-    print(f"tickets: {len(rows)}")
+    print(f"exported tickets: {len(records)}")
+    print(f"skipped without an expert response: {len(records) - len(rows)}")
+    print(f"stored tickets: {len(rows)}")
     print(f"searchable: {len(searchable)}")
     print(f"excluded: {sum(reasons.values())}")
     for reason, count in sorted(reasons.items()):
@@ -61,6 +64,7 @@ def main() -> None:
     texts = [embed_document(row["subject"], row["customer_text"]) for row in searchable]
     vectors = embed_texts(texts)
     ids = np.asarray([row["id"] for row in searchable], dtype=np.int64)
+    replace_tickets(rows)
     np.save(EMBEDDINGS_PATH, vectors)
     np.save(EMBEDDING_IDS_PATH, ids)
     INDEX_META_PATH.write_text(
