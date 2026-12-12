@@ -2,7 +2,7 @@
 
 Local helper for experts who answer IPG and POS tickets. It finds similar historical tickets and asks Gemma 3 12B, through Ollama, to draft a Persian reply. The draft is for review. It is not sent to the customer.
 
-Ticket text stays on this machine. `data/` holds the export, the database, and the embeddings, and it is gitignored.
+The app processes ticket text locally. `data/` holds the tracked export, database, and search index. Git ignores new files in that directory by default.
 
 ## Setup
 
@@ -21,7 +21,9 @@ ollama pull gemma3:12b
 python -m app.ingest
 ```
 
-This writes `data/tickets.sqlite`, `data/embeddings.npy`, and `data/embedding_ids.npy`. Test tickets and empty or nonsense expert replies stay in the database but are left out of search.
+This writes `data/tickets.sqlite`, `data/embeddings.npy`, `data/embedding_ids.npy`, and `data/index_meta.json`. Test tickets and empty or nonsense expert replies stay in the database but are left out of search.
+
+Run this command after replacing the export. If the review server is already running, restart it after the rebuild so it loads the refreshed index.
 
 ## Ask for a reply
 

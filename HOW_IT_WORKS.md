@@ -2,16 +2,17 @@
 
 این برنامه برای کارشناس پشتیبانی درگاه پرداخت و کارتخوان است. کارشناس موضوع و متن مشتری را می‌دهد. برنامه در سوابق دنبال تیکت‌های مشابه می‌گردد و با مدل محلی Gemma 3 12B یک پاسخ فارسی پیشنهاد می‌کند. کارشناس پیش‌نویس و تیکت‌های مشابهِ استفاده‌شده را می‌بیند و خودش پاسخ را برای مشتری می‌فرستد.
 
-متن تیکت روی همین رایانه می‌ماند. خروجی MYBPM، پایگاه داده، بردارها و هر دو مدل محلی هستند. صفحهٔ بازبینی روی `127.0.0.1:8000` است و Ollama روی `127.0.0.1:11434`. پوشهٔ `data/` داخل git نیست.
+برنامه متن تیکت را به‌صورت محلی پردازش می‌کند. صفحهٔ بازبینی روی `127.0.0.1:8000` است و Ollama روی `127.0.0.1:11434`. فایل خروجی MYBPM، پایگاه داده و فایل‌های فهرست در `data/` در گیت ثبت شده‌اند. گیت فایل‌های جدید این پوشه را به‌طور پیش‌فرض نادیده می‌گیرد.
 
 اعداد زیر از فهرست فعلی همین ماشین است: `data/tickets.sqlite` و `data/index_meta.json`.
 
 | | تعداد |
 | --- | ---: |
-| ردیف در خروجی | ۸۷۷۷ |
-| قابل جستجو | ۸۵۷۰ |
-| داخل پایگاه، بیرون از جستجو | ۲۰۷ |
-| پاسخ بی‌معنی کارشناس | ۱۹۸ |
+| ردیف در خروجی | ۱۰٬۱۲۶ |
+| قابل جستجو | ۹٬۷۶۶ |
+| داخل پایگاه، بیرون از جستجو | ۳۶۰ |
+| متن مشتری یا پاسخ کارشناس خالی | ۸۸ |
+| پاسخ بی‌معنی کارشناس | ۲۶۳ |
 | تیکت آزمایشی | ۹ |
 | طول هر بردار | ۱۰۲۴ عدد |
 
@@ -93,10 +94,10 @@ python -m app.recommend "موضوع" "متن مشتری"
 | فایل | محتوا |
 | --- | --- |
 | `MYBPM_TICKETING.json` | خروجی MYBPM. جستجو مستقیم روی این فایل انجام نمی‌شود. |
-| `tickets.sqlite` | ۸۷۷۷ ردیف تمیزشده. ستون‌ها: شناسه، موضوع، متن مشتری، پاسخ کارشناس، قابل‌جستجو بودن، و دلیل حذف. |
-| `embeddings.npy` | ۸۵۷۰ بردار ۱۰۲۴تایی، یکی برای هر تیکت قابل جستجو. |
+| `tickets.sqlite` | ۱۰٬۱۲۶ ردیف تمیزشده. ستون‌ها: شناسه، موضوع، متن مشتری، پاسخ کارشناس، قابل‌جستجو بودن، و دلیل حذف. |
+| `embeddings.npy` | ۹٬۷۶۶ بردار ۱۰۲۴تایی، یکی برای هر تیکت قابل جستجو. |
 | `embedding_ids.npy` | شناسهٔ تیکت هر بردار، هم‌ردیف با فایل بردارها. |
-| `index_meta.json` | مدل `qwen3-embedding:0.6b`، تعداد ۸۵۷۰، طول ۱۰۲۴. |
+| `index_meta.json` | مدل `qwen3-embedding:0.6b`، تعداد ۹٬۷۶۶، طول ۱۰۲۴. |
 
 ## بررسی کیفیت
 
@@ -112,16 +113,17 @@ python -m app.eval
 
 This is a local helper for experts who answer payment-gateway and card-reader tickets. The expert supplies a subject and the customer message. The program finds similar historical tickets and asks the local Gemma 3 12B model for a Persian draft. The expert reads the draft and the tickets it was based on, then sends the reply.
 
-Ticket text stays on this machine. The MYBPM export, the database, the vectors, and both models are local. The review page is at `127.0.0.1:8000`. Ollama is at `127.0.0.1:11434`. The `data/` directory is gitignored.
+The app processes ticket text locally. The review page is at `127.0.0.1:8000`. Ollama is at `127.0.0.1:11434`. Git tracks the MYBPM export, database, and search index in `data/` and ignores new files in that directory by default.
 
 Counts below are from the index on this machine (`data/tickets.sqlite`, `data/index_meta.json`).
 
 | | Count |
 | --- | ---: |
-| Rows in the export | 8,777 |
-| Searchable | 8,570 |
-| Stored, left out of search | 207 |
-| Garbage expert replies | 198 |
+| Rows in the export | 10,126 |
+| Searchable | 9,766 |
+| Stored, left out of search | 360 |
+| Empty customer messages or expert replies | 88 |
+| Garbage expert replies | 263 |
 | Test tickets | 9 |
 | Numbers in each vector | 1,024 |
 
@@ -203,10 +205,10 @@ On low confidence the model is told not to state anything as certain.
 | File | Contents |
 | --- | --- |
 | `MYBPM_TICKETING.json` | The MYBPM export. Search does not read this file directly. |
-| `tickets.sqlite` | 8,777 cleaned rows: id, subject, customer text, expert reply, searchable flag, and exclusion reason. |
-| `embeddings.npy` | 8,570 vectors of 1,024 numbers, one per searchable ticket. |
+| `tickets.sqlite` | 10,126 cleaned rows: id, subject, customer text, expert reply, searchable flag, and exclusion reason. |
+| `embeddings.npy` | 9,766 vectors of 1,024 numbers, one per searchable ticket. |
 | `embedding_ids.npy` | Ticket id for each vector, in the same order as the vector file. |
-| `index_meta.json` | Model `qwen3-embedding:0.6b`, count 8,570, dimension 1,024. |
+| `index_meta.json` | Model `qwen3-embedding:0.6b`, count 9,766, dimension 1,024. |
 
 ## Quality check
 
