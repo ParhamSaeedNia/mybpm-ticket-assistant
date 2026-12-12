@@ -55,24 +55,16 @@ python -m app.recommend "موضوع" "متن مشتری"
 
 1. متن تمیز می‌شود: خط جدید یکدست، نویسهٔ نامرئی حذف، و تفاوت املای عربی و فارسی (`ي`/`ی`، `ك`/`ک`، `ة`/`ه`) برای جستجو یکسان می‌شود.
 2. اگر متن مشتری خالی باشد، درخواست رد می‌شود.
-3. اگر پیام فقط سلام، تشکر، یا سؤال دربارهٔ خود دستیار باشد، یا شباهت متن مشتری به‌تنهایی با سوابق کمتر از `0.66` باشد، پیش‌نویس نوشته نمی‌شود. پاسخ ثابت این است که متن شبیه درخواست‌های قبلی نیست. در این مجموعه، سلام‌ها نزدیک `0.60` و درخواست کوتاه واقعی نزدیک `0.70` می‌نشینند.
-4. در غیر این صورت جستجو دو فهرست می‌سازد. جستجوی واژه‌ای BM25 واژه‌های دقیق را می‌گیرد. جستجوی برداری همان مسئله را با جمله‌بندی دیگر پیدا می‌کند. از هر فهرست ۴۰ مورد اول برداشته می‌شود و با ترکیب رتبهٔ معکوس (RRF، ثابت ۶۰) ادغام می‌شوند. اگر واژه‌های موضوع هم‌پوشانی داشته باشند، امتیاز تا ۳۵٪ بیشتر می‌شود. پنج تیکت برنده برمی‌گردند. عددی که صفحه به‌صورت درصد نشان می‌دهد شباهت کسینوسی همان تیکت با موضوع به‌اضافهٔ متن مشتری است، نه امتیاز ترکیب رتبه.
-5. همین پنج نمونه، با پاسخ واقعی کارشناس، به `gemma3:12b` داده می‌شوند. دما `0.2` است و طول پاسخ حدود ۲۸۰ توکن محدود شده. دستور مدل این است: فقط یک پاسخ فارسی بنویس، لحن نمونه‌ها را حفظ کن، شماره پایانه، تلفن، ایمیل، شبا یا شناسه‌ای را که در نمونه‌ها نیست نساز، مدرک یا اسکرین‌شات را فقط وقتی بخواه که در نمونه‌ها آمده، و اگر نمونه‌ها راه‌حل واحدی ندارند فقط بخش مشترک را بنویس.
-6. اگر هیچ نمونهٔ مشابهی نماند، به‌جای مدل یک جملهٔ ثابت می‌آید: نمونه پیدا نشد و تیکت را دستی بررسی کنید.
+3. اگر پیام صرفاً احوال‌پرسی باشد یا شباهت متن مشتری به سوابق کمتر از `0.66` باشد، پاسخ پیشنهادی با اطمینان کم از مشتری جزئیات بیشتری می‌خواهد.
+4. جستجو ۴۰ نتیجهٔ اول BM25 و ۴۰ نتیجهٔ اول جستجوی برداری را با ترکیب رتبهٔ معکوس و امتیاز هم‌پوشانی موضوع ادغام می‌کند. شکل فارسی، عربی و لاتین رقم‌ها در جستجوی واژه‌ای یکسان است. برای خطاهای دارای کد، فقط مواردی با کد مشترک انتخاب می‌شوند.
+5. برنامه پرسش‌های تکراری را کنار می‌گذارد و تا ۱۰ مورد برتر را بر اساس رتبه، شباهت پرسش و توافق پاسخ‌ها مرتب می‌کند. وقتی شباهت بالاست، فقط موارد نزدیک را نشان می‌دهد. اگر پاسخ مربوط به وضعیت یک پرونده باشد، پرسش مشابه همچنان برای بازبینی نمایش داده می‌شود. این پاسخ در امتیاز توافق جستجو نقشی ندارد. در صورت تشخیص ارسال اطلاعات با ایمیل، فقط پیشنهاد بررسی ایمیل برای پیش‌نویس استفاده می‌شود. درصد روی صفحه شباهت کسینوسی پرسش‌هاست.
+6. برای پیش‌نویس، فقط نمونه‌های با شباهت دست‌کم `0.70` بررسی می‌شوند. شماره یا نشانی باید در دست‌کم دو پاسخ و بیش از نیمی از پاسخ‌های منتخب آمده باشد. مدل می‌تواند کد خطای مشتری را در جایگاه کد خطا تکرار کند. در صورت نبود نمونهٔ کافی برای تولید پاسخ یا رد شدن متن در بررسی نهایی، برنامه پیش‌نویسی برای درخواست توضیح بیشتر ارائه می‌کند.
 
 اگر فهرست ساخته نشده باشد، سرور با خطای ۵۰۳ بالا می‌آید. اگر Ollama در دسترس نباشد یا مدل نصب نباشد، `POST /recommend` خطای ۵۰۲ می‌دهد. هنگام بالا آمدن سرور، اگر نام مدل داخل `index_meta.json` با مدل تنظیم‌شده یکی نباشد، جستجو عمداً متوقف می‌شود تا بردارهای مدل قبلی با مدل جدید قاطی نشوند.
 
 ## برچسب اطمینان
 
-برچسب از شباهت کسینوسی نزدیک‌ترین تیکت می‌آید. در این مجموعه، درخواست یکسان نزدیک `0.80` است و ارتباط سست نزدیک `0.65`. به همین خاطر آستانه‌ها از مقیاس عمومی تنگ‌ترند.
-
-| برچسب | نزدیک‌ترین مورد | نتیجه |
-| --- | --- | --- |
-| زیاد (`high`) | `0.78` یا بیشتر | پیش‌نویس از یک درخواست خیلی شبیه |
-| متوسط (`medium`) | از `0.70` تا زیر `0.78` | پیش‌نویس از یک درخواست مرتبط |
-| کم (`low`) | زیر `0.70` | پیش‌نویس محافظه‌کارانه، یا توقف اگر پیام بی‌ربط باشد |
-
-در حالت کم، به مدل گفته می‌شود چیزی را قطعی نگوید.
+اطمینان زیاد به شباهت حداقل `0.78` در نتیجهٔ اول و توافق حداقل دو پاسخ دیگر نیاز دارد. اطمینان متوسط به توافق حداقل یک پاسخ دیگر نیاز دارد. در هر دو حالت بیشتر نمونه‌های منتخب باید با پاسخ اول همخوان باشند. در صورت اختلاف اطلاعات تماس، نبود اکثریت یا شواهد ضعیف، برچسب کم نمایش داده می‌شود. کارشناس باید پیش‌نویس را بررسی کند.
 
 ## هر فایل چه می‌کند
 
@@ -87,6 +79,7 @@ python -m app.recommend "موضوع" "متن مشتری"
 | `app/store.py` | ساخت فهرست و بار شدن جستجو | جدول `tickets` را می‌سازد و ردیف‌های قابل جستجو را می‌خواند. |
 | `app/textutil.py` | ساخت فهرست و هر پیشنهاد | نرمال‌سازی فارسی، جدا کردن متن مشتری از پاسخ کارشناس، و تشخیص سلام، پاسخ بی‌معنی و تیکت آزمایشی. |
 | `app/config.py` | همیشه | مسیر فایل‌ها، نام مدل‌ها و آستانه‌های شباهت. نام مدل و آدرس Ollama را می‌شود با متغیر محیط عوض کرد. |
+| `app/evidence.py` | هر پیشنهاد | مقایسهٔ پاسخ‌ها و بررسی شماره‌ها و نشانی‌های پیشنهادی. |
 | `app/eval.py` | بررسی کیفیت | برای یک نمونه از تیکت‌ها، پاسخ خود همان تیکت را پنهان می‌کند و می‌سنجد آیا مورد نزدیک (کسینوس `0.80` یا بیشتر) هنوز بین پنج نتیجه هست یا نه. بعد برای یک نمونهٔ Held-out یک پیش‌نویس می‌سازد تا با پاسخ واقعی کارشناس مقایسه شود. |
 | `app/__init__.py` | همیشه | پوشه را بستهٔ پایتون می‌کند. فقط یک خط توضیح است. |
 
@@ -106,7 +99,7 @@ python -m app.recommend "موضوع" "متن مشتری"
 python -m app.eval
 ```
 
-به‌طور پیش‌فرض ۱۰۰ تیکت با بذر تصادفی ۱۷ انتخاب می‌شود. برای هر کدام، خودش از جستجو کنار گذاشته می‌شود. خروجی می‌گوید میانگین شباهت نزدیک‌ترین همسایه چقدر است، چند تیکت یک مورد با شباهت `0.80` یا بیشتر دارند، و چند بار آن مورد در پنج نتیجهٔ اول بوده است. در پایان یک پیش‌نویس نمونه چاپ می‌شود کنار پاسخ واقعی کارشناس.
+به‌طور پیش‌فرض ۱۰۰ تیکت با بذر تصادفی ۱۷ انتخاب می‌شود. برای هر کدام، خودش از جستجو کنار گذاشته می‌شود. خروجی می‌گوید میانگین شباهت نزدیک‌ترین همسایه چقدر است، چند تیکت یک مورد با شباهت `0.80` یا بیشتر دارند، و چند بار آن مورد در پنج نتیجهٔ اول بوده است. در پایان یک پیش‌نویس نمونه چاپ می‌شود کنار پاسخ واقعی کارشناس. با گزینهٔ `--drafts 20` برنامه به‌جای چاپ نمونه، شماره‌های بلند و نشانی‌های ۲۰ پیش‌نویس را با پاسخ‌های واقعی مقایسه می‌کند.
 
 ---
 
@@ -167,24 +160,22 @@ Path of one request:
 
 1. Text is cleaned: newlines are normalized, invisible characters are removed, and Arabic/Persian spelling variants (`ي`/`ی`, `ك`/`ک`, `ة`/`ه`) are folded so the same word matches.
 2. An empty customer message is rejected.
-3. A greeting, a thank-you, or a question about the assistant itself, or a customer message whose similarity to the library is below `0.66`, gets no draft. The fixed reply says the text does not look like earlier support requests. On this corpus, greetings sit near `0.60` and real short requests near `0.70`.
-4. Otherwise search builds two lists. BM25 keyword search catches exact words. Vector search catches the same problem in different wording. The top 40 of each list are merged with reciprocal rank fusion (constant 60). Subject-word overlap can raise a score by up to 35%. Five tickets are returned. The percentage on the page is the cosine similarity of that ticket to the subject plus the customer message, which is separate from the fusion score used to rank them.
-5. Those five cases, including the real expert replies, go to `gemma3:12b`. Temperature is `0.2` and the reply is capped at about 280 tokens. The instruction is: write one Persian reply, keep the experts' tone, do not invent a terminal number, phone, email, IBAN, or id that is not in the samples, ask for a document or screenshot only when the samples did, and if the samples disagree write only the shared part.
-6. If no similar ticket remains, a fixed sentence is returned instead of a model draft: no similar case was found; review the ticket by hand.
+3. Greetings and messages with a message-only cosine below `0.66` receive a low-confidence draft asking for clarification.
+4. Search combines the top 40 BM25 and vector results using reciprocal rank fusion and subject overlap. Keyword matching treats Persian, Arabic and Latin digits alike. If the query includes an explicit error code, candidates must share a code.
+5. Search removes duplicate questions and reranks up to ten candidates using their original rank, cosine similarity and agreement among expert replies. When the best cosine reaches `0.78`, the API keeps cases within `0.10` of it and any other cases scoring at least `0.78`. It returns up to five cases for review. A past account update can appear in the results. Its text is excluded from ranking votes and drafting. When the reply describes information delivered by email, the draft can use a suggestion to check email. Each displayed score is the question's cosine similarity.
+6. Only cases scoring at least `0.70` qualify for drafting. A number or address must appear in at least two qualifying replies and a strict majority of them. Examples with unsupported contact details are omitted from the prompt. A customer error code may be repeated as an error code. When no examples qualify or the draft fails the detail or case-update checks, the expert receives a low-confidence clarification draft.
 
 If the index has not been built, the server starts with a 503. If Ollama is down or a model is missing, `POST /recommend` returns 502. At startup, search stops on purpose when `index_meta.json` names a different embedding model than the one configured, so vectors from the old model are not compared with the new one.
 
 ## Confidence
 
-The label is the cosine similarity of the closest ticket. On this corpus the same request sits near `0.80` and a loose match near `0.65`, so the bands are tighter than a generic scale.
+The assistant estimates agreement from shared answer words and contact details. High and medium confidence require a majority of qualifying examples to agree with the first qualifying answer. Conflicting contact details trigger low confidence.
 
-| Label | Closest match | Result |
-| --- | --- | --- |
-| High | `0.78` or above | Draft from a very similar past request |
-| Medium | `0.70` up to but not including `0.78` | Draft from a related request |
-| Low | Below `0.70` | A cautious draft, or a stop when the message is off-topic |
-
-On low confidence the model is told not to state anything as certain.
+| Label | Evidence |
+| --- | --- |
+| High | First qualifying match scores at least `0.78` and at least two others agree |
+| Medium | At least one other answer agrees and the high threshold is unmet |
+| Low | Weak matches, conflicting contact details, insufficient agreement or a fallback draft |
 
 ## What each file does
 
@@ -199,6 +190,7 @@ On low confidence the model is told not to state anything as certain.
 | `app/store.py` | Index build and search load | Creates the `tickets` table and reads the searchable rows. |
 | `app/textutil.py` | Index build and every suggestion | Persian normalization, splitting customer text from expert replies, and detecting greetings, garbage replies, and test tickets. |
 | `app/config.py` | Always | File paths, model names, and similarity cutoffs. Model names and the Ollama address can be overridden with environment variables. |
+| `app/evidence.py` | Every suggestion | Compares expert answers and checks numbers and addresses in the draft. |
 | `app/eval.py` | Quality check | Hides each sampled ticket's own reply and measures whether a close case (cosine `0.80` or higher) is still in the top five. Then drafts one held-out example to compare with the real expert reply. |
 | `app/__init__.py` | Always | Marks the folder as a Python package. One description line. |
 

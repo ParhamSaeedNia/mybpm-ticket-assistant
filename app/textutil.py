@@ -6,6 +6,11 @@ _MARKER_SPLIT = re.compile(r"\|\s*(?=CUSTOMER_TICKET:|EXPERT_RESPONSE:)")
 _NON_WORD = re.compile(r"[^\w\s]", re.UNICODE)
 _WHITESPACE = re.compile(r"\s+")
 _LETTERS = re.compile(r"[^\W\d_]", re.UNICODE)
+_DIGITS = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
+_ERROR_CODE = re.compile(
+    r"(?:خطای?|ارور|error|code)\s*(?:کد|شماره|با کد)?\s*[:#-]?\s*(\d{2,4})(?!\d)",
+    re.I,
+)
 
 STOPWORDS = {
     "و",
@@ -80,10 +85,22 @@ def fold_persian(text: str) -> str:
     )
 
 
+def fold_digits(text: str) -> str:
+    return text.translate(_DIGITS)
+
+
 def normalize(text: str | None) -> str:
-    text = fold_persian(clean_display(text)).lower()
+    text = fold_digits(fold_persian(clean_display(text))).lower()
     text = _NON_WORD.sub(" ", text)
     return _WHITESPACE.sub(" ", text).strip()
+
+
+def error_codes(text: str) -> set[str]:
+    return set(_ERROR_CODE.findall(fold_digits(fold_persian(text))))
+
+
+def without_error_codes(text: str) -> str:
+    return _ERROR_CODE.sub("", fold_digits(fold_persian(text)))
 
 
 def tokenize(text: str | None) -> list[str]:

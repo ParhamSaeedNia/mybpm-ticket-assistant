@@ -10,14 +10,17 @@ from app.config import (
     EMBED_MODEL,
     EMBEDDING_IDS_PATH,
     EMBEDDINGS_PATH,
+    HIGH_SIMILARITY,
     INDEX_META_PATH,
+    MESSAGE_MIN_SIMILARITY,
     RRF_K,
     SUBJECT_BOOST,
     TOP_K,
 )
+from app.evidence import agreement, answer_signature, case_specific
 from app.ollama_client import embed_query
 from app.store import load_searchable
-from app.textutil import embed_document, tokenize
+from app.textutil import embed_document, error_codes, normalize, tokenize
 
 _INDEX: TicketIndex | None = None
 
@@ -94,7 +97,9 @@ class TicketIndex:
         embed_rows = _top_indices(cosine, min(CANDIDATES, len(self.tickets)))
         fused = _fuse(bm25_rows, embed_rows)
         _apply_subject_boost(fused, subject, self.tickets)
-        ordered = sorted(fused, key=fused.get, reverse=True)[:k]
+        fused.pop(excluded, None)
+        ranked = sorted(fused, key=fused.get, reverse=True)
+        ordered = self._rerank(ranked, cosine, error_codes(query_text), k)
         results = []
         for row in ordered:
             ticket = self.tickets[row]
@@ -109,11 +114,60 @@ class TicketIndex:
             )
         return results
 
-    def message_similarity(self, customer_message: str) -> float:
+    def _rerank(
+        self, ranked: list[int], cosine: np.ndarray, codes: set[str], k: int
+    ) -> list[int]:
+        # Repeated copies of a question must not supply independent votes.
+        seen = set()
+        pool = []
+        for row in ranked:
+            ticket = self.tickets[row]
+            question = normalize(ticket["customer_text"])
+            if question in seen:
+                continue
+            if codes:
+                found = error_codes(ticket["subject"] + " " + ticket["customer_text"])
+                if not codes.intersection(found):
+                    continue
+            seen.add(question)
+            pool.append(row)
+            if len(pool) >= max(10, k):
+                break
+
+        if not pool:
+            return []
+        # A clear match need not be padded with loosely related cases.
+        best = max(cosine[row] for row in pool)
+        if best >= HIGH_SIMILARITY:
+            minimum = min(HIGH_SIMILARITY, best - 0.10)
+            pool = [row for row in pool if cosine[row] >= minimum]
+
+        # An account update can answer a similar question, but must not vote
+        # for a procedure or contact to recommend to another customer.
+        signatures = {}
+        for row in pool:
+            reply = self.tickets[row]["expert_text"]
+            if not case_specific(reply):
+                signatures[row] = answer_signature(reply)
+        scores = {}
+        for rank, row in enumerate(pool):
+            support = 0.0
+            if row in signatures:
+                support = sum(
+                    agreement(signatures[row], signature)
+                    for peer, signature in signatures.items()
+                    if peer != row and cosine[peer] >= MESSAGE_MIN_SIMILARITY
+                )
+            scores[row] = 0.15 * cosine[row] - 0.006 * rank + 0.10 * support / len(pool)
+        return sorted(pool, key=scores.get, reverse=True)[:k]
+
+    def message_similarity(self, customer_message: str, exclude_id: int | None = None) -> float:
         text = embed_document("", customer_message)
         if not text or not self.tickets:
             return 0.0
         cosine = cosine_to_all(self.embeddings, embed_query(text))
+        if exclude_id in self.row_by_id:
+            cosine[self.row_by_id[exclude_id]] = -1.0
         return float(np.max(cosine))
 
 
