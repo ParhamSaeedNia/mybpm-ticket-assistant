@@ -1,4 +1,13 @@
-.venv/
+# Models, ticket data, and generated local Ollama credentials belong to the deployment.
+/models/
+/data/
+/.ollama/
+
+# Local environments, caches, and export archives.
+/.venv/
+/venv/
+/.env
+/.env.*
+/*.zip
 __pycache__/
 *.py[cod]
-data/

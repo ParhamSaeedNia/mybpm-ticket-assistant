@@ -1,10 +1,13 @@
 from __future__ import annotations
 
+import os
+
 import httpx
 import numpy as np
 
 from app.config import EMBED_MODEL, GENERATE_MODEL, OLLAMA_HOST
 
+_KEEP_ALIVE_OVERRIDE = os.environ.get("MYBPM_OLLAMA_KEEP_ALIVE")
 _checked_models: set[str] = set()
 
 
@@ -75,7 +78,7 @@ def generate_reply(system: str, user: str) -> str:
             {"role": "user", "content": user},
         ],
         "stream": False,
-        "keep_alive": "10m",
+        "keep_alive": _KEEP_ALIVE_OVERRIDE or "10m",
         "options": {"temperature": 0.2, "num_predict": 280},
     }
     try:
@@ -110,7 +113,7 @@ def _embed_batch(client: httpx.Client, texts: list[str]) -> list[list[float]]:
     try:
         response = client.post(
             "/api/embed",
-            json={"model": EMBED_MODEL, "input": texts, "keep_alive": "30m"},
+            json={"model": EMBED_MODEL, "input": texts, "keep_alive": _KEEP_ALIVE_OVERRIDE or "30m"},
         )
         response.raise_for_status()
     except httpx.HTTPError as exc:
