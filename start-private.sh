@@ -7,14 +7,16 @@ if [[ ! -f "$app_dir/start.sh" ]]; then
   exit 1
 fi
 
+service_dir=/run/mybpm-ticket-assistant
 exec systemd-run --collect \
   --unit=mybpm-ticket-assistant-offline-test.service \
   --property=PrivateNetwork=yes \
   --property="SuccessExitStatus=130 143" \
-  --property="WorkingDirectory=$app_dir" \
-  --property="User=$(stat -c %u -- "$app_dir")" \
-  --property="Group=$(stat -c %g -- "$app_dir")" \
-  --setenv="HOME=$app_dir" \
+  --property="BindPaths=$app_dir:$service_dir" \
+  --property="WorkingDirectory=$service_dir" \
+  --property=User=mybpm-ticket \
+  --property=Group=mybpm-ticket \
+  --setenv="HOME=$service_dir" \
   --setenv="MYBPM_ASSISTANT_PORT=${MYBPM_ASSISTANT_PORT:-18000}" \
   --setenv="MYBPM_OLLAMA_PORT=${MYBPM_OLLAMA_PORT:-11434}" \
-  /usr/bin/bash "$app_dir/start.sh"
+  /usr/bin/bash "$service_dir/start.sh"
