@@ -20,8 +20,6 @@ exec systemd-run --collect "${host_listener[@]}" \
   --property="SuccessExitStatus=130 143" \
   --property="BindPaths=$app_dir:$service_dir" \
   --property="WorkingDirectory=$service_dir" \
-  --property=User=mybpm-ticket \
-  --property=Group=mybpm-ticket \
   --setenv="HOME=$service_dir" \
   --setenv="MYBPM_ASSISTANT_PORT=${MYBPM_ASSISTANT_PORT:-18000}" \
   --setenv="MYBPM_OLLAMA_PORT=${MYBPM_OLLAMA_PORT:-11434}" \
