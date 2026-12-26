@@ -63,6 +63,8 @@ import time
 from urllib.error import URLError
 from urllib.request import ProxyHandler, Request, build_opener
 
+from app.config import GENERATE_NUM_THREADS
+
 base = os.environ["OLLAMA_HOST"]
 keep_alive = os.environ["MYBPM_OLLAMA_KEEP_ALIVE"]
 opener = build_opener(ProxyHandler({}))
@@ -81,7 +83,11 @@ else:
     raise SystemExit("Bundled Ollama did not start within 60 seconds.")
 
 for route, payload in (
-    ("/api/generate", {"model": os.environ["GENERATE_MODEL"], "stream": False}),
+    ("/api/generate", {
+        "model": os.environ["GENERATE_MODEL"],
+        "stream": False,
+        "options": {"num_thread": GENERATE_NUM_THREADS},
+    }),
     ("/api/embed", {"model": os.environ["EMBED_MODEL"], "input": ""}),
 ):
     payload["keep_alive"] = keep_alive

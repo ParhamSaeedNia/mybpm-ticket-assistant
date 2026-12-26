@@ -5,7 +5,7 @@ import os
 import httpx
 import numpy as np
 
-from app.config import EMBED_MODEL, GENERATE_MODEL, OLLAMA_HOST
+from app.config import EMBED_MODEL, GENERATE_MODEL, GENERATE_NUM_THREADS, OLLAMA_HOST
 
 _KEEP_ALIVE_OVERRIDE = os.environ.get("MYBPM_OLLAMA_KEEP_ALIVE")
 _checked_models: set[str] = set()
@@ -79,7 +79,11 @@ def generate_reply(system: str, user: str) -> str:
         ],
         "stream": False,
         "keep_alive": _KEEP_ALIVE_OVERRIDE or "10m",
-        "options": {"temperature": 0.2, "num_predict": 280},
+        "options": {
+            "temperature": 0.2,
+            "num_predict": 280,
+            "num_thread": GENERATE_NUM_THREADS,
+        },
     }
     try:
         with _client() as client:

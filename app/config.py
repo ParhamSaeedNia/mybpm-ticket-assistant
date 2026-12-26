@@ -12,6 +12,7 @@ INDEX_META_PATH = DATA_DIR / "index_meta.json"
 OLLAMA_HOST = os.environ.get("OLLAMA_HOST", "http://127.0.0.1:11434")
 EMBED_MODEL = os.environ.get("EMBED_MODEL", "qwen3-embedding:0.6b")
 GENERATE_MODEL = os.environ.get("GENERATE_MODEL", "gemma3:12b")
+GENERATE_NUM_THREADS = 8
 
 TOP_K = 5
 CANDIDATES = 40
